@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a1a">
+<title>A Jornada | Vida em Jogo</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --blue: #0031FF;
+    --blue-light: #8ab4ff;
+    --green: #C3EF4B;
+    --pink: #ff9ec8;
+    --bg: #0a0a1a;
+    --card: #13132a;
+    --border: #0031FF33;
+    --text: #fff;
+    --muted: #888;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    overflow-x: hidden;
+  }
+
+  #game-root {
+    min-height: 100vh;
+    min-height: 100dvh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* BG Pattern */
+  .bg-dots {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: radial-gradient(circle, #0031FF1a 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  .content { position: relative; z-index: 1; }
+
+  /* ===== SCREEN INTRO ===== */
+  #screen-intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 2rem 1.25rem;
+    text-align: center;
+  }
+
+  .badge-sector {
+    background: #0031FF18;
+    border: 1px solid #0031FF55;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 100px;
+    margin-bottom: 1.5rem;
+  }
+
+  .game-title {
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 0.4rem;
+  }
+  .game-title span { color: var(--blue-light); }
+
+  .game-subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+
+  .theme-tag {
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 700;
+    margin-bottom: 2rem;
+    letter-spacing: 0.5px;
+  }
+
+  .intro-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.4rem;
+    width: 100%;
+    max-width: 380px;
+    margin-bottom: 2rem;
+  }
+
+  .intro-card h3 {
+    font-size: 11px;
+    color: var(--green);
+    margin-bottom: 1rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-align: left;
+  }
+
+  .resource-preview {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .res-item {
+    flex: 1;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 0.9rem 0.5rem;
+    text-align: center;
+    border: 1px solid #ffffff0d;
+  }
+
+  .res-icon { font-size: 24px; margin-bottom: 4px; display: block; }
+  .res-val { font-size: 18px; font-weight: 900; color: var(--text); display: block; }
+  .res-label { font-size: 10px; color: var(--muted); font-weight: 700; display: block; }
+
+  .btn-start {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 16px;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 18px 0;
+    width: 100%;
+    max-width: 380px;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    box-shadow: 0 0 40px #0031FF55;
+    transition: transform 0.1s, box-shadow 0.1s;
+    letter-spacing: 0.3px;
+  }
+  .btn-start:active { transform: scale(0.97); box-shadow: 0 0 20px #0031FF44; }
+
+  /* ===== SCREEN GAME ===== */
+  #screen-game {
+    display: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    flex-direction: column;
+  }
+
+  /* Top HUD — sticky bar */
+  .game-hud {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(10,10,26,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 1rem;
+  }
+
+  .hud-brand {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .hud-stats {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .hud-stat {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid #ffffff0d;
+    border-radius: 10px;
+    padding: 7px 8px;
+  }
+
+  .hud-stat-label {
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  .hud-stat-value {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1;
+  }
+  .hud-stat-value.time-val { color: var(--green); }
+
+  .mini-bar {
+    margin-top: 4px;
+    height: 4px;
+    background: #ffffff11;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .mini-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+  .bar-e { background: var(--green); }
+  .bar-h { background: var(--blue-light); }
+
+  /* Phase dots */
+  .phase-dots {
+    display: flex;
+    gap: 4px;
+    padding: 8px 1rem 0;
+  }
+  .phase-dot {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: #ffffff11;
+    transition: background 0.4s;
+  }
+  .phase-dot.active { background: var(--blue); }
+  .phase-dot.done { background: var(--green); }
+
+  /* Rewards strip */
+  .rewards-strip {
+    display: flex;
+    gap: 6px;
+    padding: 10px 1rem;
+    border-bottom: 1px solid #ffffff08;
+  }
+
+  .reward-chip {
+    flex: 1;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    border: 1px solid #ffffff0a;
+  }
+
+  .reward-chip-icon { font-size: 15px; display: block; margin-bottom: 2px; }
+  .reward-chip-pts { font-size: 14px; font-weight: 900; display: block; }
+  .reward-chip-lbl { font-size: 9px; color: var(--muted); font-weight: 700; display: block; letter-spacing: 0.5px; }
+
+  /* Event area */
+  .event-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 1rem 1rem calc(1.5rem + var(--safe-bottom));
+  }
+
+  .phase-badge-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0031FF18;
+    border: 1px solid #0031FF55;
+    border-radius: 100px;
+    padding: 5px 13px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--blue-light);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 0.9rem;
+  }
+
+  .event-card-m {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.3rem;
+    margin-bottom: 1rem;
+    animation: slideUp 0.35s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .event-icon-big { font-size: 40px; margin-bottom: 0.8rem; display: block; }
+
+  .event-title-m {
+    font-size: 20px;
+    font-weight: 900;
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .event-desc-m {
+    font-size: 14px;
+    color: #bbb;
+    line-height: 1.6;
+  }
+
+  /* Choices */
+  .choices-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 0.65rem;
+  }
+
+  .choices-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .choice-btn-m {
+    background: var(--bg);
+    border: 1.5px solid #ffffff12;
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    font-family: 'Nunito', sans-serif;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .choice-btn-m:active {
+    border-color: var(--blue);
+    background: #0031FF0d;
+    transform: scale(0.985);
+  }
+
+  .choice-icon-m {
+    font-size: 26px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    line-height: 1;
+  }
+
+  .choice-body { flex: 1; min-width: 0; }
+
+  .choice-name-m {
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+
+  .choice-detail-m {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 8px;
+  }
+
+  .choice-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .cpill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 100px;
+  }
+  .cpill-e { background: #C3EF4B1a; color: var(--green); }
+  .cpill-h { background: #ff9ec81a; color: var(--pink); }
+  .cpill-t { background: #0031FF1a; color: var(--blue-light); }
+
+  /* ===== FEEDBACK OVERLAY ===== */
+  .feedback-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000000bb;
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    padding: 0;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .feedback-sheet {
+    background: var(--card);
+    border: 1px solid #0031FF55;
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    width: 100%;
+    padding: 1rem 1.4rem calc(1.5rem + var(--safe-bottom));
+    animation: slideSheet 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  @keyframes slideSheet {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    background: #ffffff22;
+    border-radius: 2px;
+    margin: 0 auto 1.2rem;
+  }
+
+  .feedback-emoji-m { font-size: 52px; text-align: center; display: block; margin-bottom: 0.8rem; }
+  .feedback-title-m { font-size: 22px; font-weight: 900; text-align: center; margin-bottom: 0.5rem; }
+  .feedback-msg-m { font-size: 14px; color: #bbb; line-height: 1.65; text-align: center; margin-bottom: 1.25rem; }
+
+  .feedback-changes-m {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+  }
+
+  .change-chip {
+    flex: 1;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    max-width: 100px;
+  }
+
+  .change-chip-label { font-size: 10px; color: #666; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .change-chip-val { font-size: 17px; font-weight: 900; }
+  .change-chip-val.pos { color: var(--green); }
+  .change-chip-val.neg { color: var(--pink); }
+
+  .btn-next-m {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 17px;
+    width: 100%;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    letter-spacing: 0.3px;
+    box-shadow: 0 0 30px #0031FF44;
+    transition: transform 0.1s;
+  }
+  .btn-next-m:active { transform: scale(0.97); }
+
+  /* ===== SCREEN END ===== */
+  #screen-end {
+    display: none;
+    padding: 1.5rem 1.25rem calc(2rem + var(--safe-bottom));
+    text-align: center;
+  }
+
+  .end-badge { display: inline-block; margin-bottom: 1.5rem; }
+
+  .end-title-m { font-size: 32px; font-weight: 900; margin-bottom: 0.3rem; }
+  .end-sub-m { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; }
+
+  .score-display {
+    margin-bottom: 1.75rem;
+  }
+  .score-num {
+    font-size: 72px;
+    font-weight: 900;
+    color: var(--blue);
+    line-height: 1;
+    text-shadow: 0 0 50px #0031FF77;
+    display: block;
+  }
+  .score-lbl {
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .results-grid-m {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  .result-card-m {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.1rem 0.9rem;
+    text-align: left;
+  }
+
+  .result-card-m .rc-icon { font-size: 24px; display: block; margin-bottom: 6px; }
+  .result-card-m .rc-name { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+  .result-card-m .rc-score { font-size: 24px; font-weight: 900; color: var(--green); }
+  .result-card-m .rc-bar { height: 5px; background: #ffffff11; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .result-card-m .rc-bar-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width 1s ease; }
+
+  .insight-card-m {
+    background: #0031FF12;
+    border: 1px solid #0031FF44;
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    text-align: left;
+  }
+
+  .insight-lbl { font-size: 11px; color: var(--green); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.6rem; }
+  .insight-txt-m { font-size: 14px; color: #ccc; line-height: 1.7; }
+
+  .btn-restart-m {
+    background: transparent;
+    color: var(--text);
+    border: 2px solid var(--blue);
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 16px;
+    width: 100%;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    transition: background 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .btn-restart-m:active { background: var(--blue); }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <div class="bg-dots"></div>
+  <div class="content">
+
+    <!-- TELA INTRO -->
+    <div id="screen-intro">
+      <div class="badge-sector">Treinamento & Desenvolvimento</div>
+      <div class="game-title">A Jornada<br><span>Vida em Jogo</span></div>
+      <div class="game-subtitle">O game das nossas escolhas diárias</div>
+      <div class="theme-tag">Organização Interna e Autogestão da Vida</div>
+
+      <div class="intro-card">
+        <h3>Seus recursos hoje</h3>
+        <div class="resource-preview">
+          <div class="res-item">
+            <span class="res-icon">⚡</span>
+            <span class="res-val">100%</span>
+            <span class="res-label">Energia</span>
+          </div>
+          <div class="res-item">
+            <span class="res-icon">🕐</span>
+            <span class="res-val">17h</span>
+            <span class="res-label">Disponíveis</span>
+          </div>
+          <div class="res-item">
+            <span class="res-icon">😊</span>
+            <span class="res-val">100%</span>
+            <span class="res-label">Humor</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-start" onclick="startGame()">Começar o dia →</button>
+    </div>
+
+    <!-- TELA JOGO -->
+    <div id="screen-game" style="display:none; flex-direction:column;">
+
+      <!-- HUD sticky -->
+      <div class="game-hud">
+        <div class="hud-brand">A Jornada · Vida em Jogo</div>
+        <div class="hud-stats">
+          <div class="hud-stat">
+            <div class="hud-stat-label">Hora</div>
+            <div class="hud-stat-value time-val" id="hud-time">6:00</div>
+          </div>
+          <div class="hud-stat">
+            <div class="hud-stat-label">⚡ Energia</div>
+            <div class="hud-stat-value" id="hud-energy">100%</div>
+            <div class="mini-bar"><div class="mini-bar-fill bar-e" id="bar-energy" style="width:100%"></div></div>
+          </div>
+          <div class="hud-stat">
+            <div class="hud-stat-label">😊 Humor</div>
+            <div class="hud-stat-value" id="hud-humor">100%</div>
+            <div class="mini-bar"><div class="mini-bar-fill bar-h" id="bar-humor" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase dots -->
+      <div class="phase-dots" id="phase-dots"></div>
+
+      <!-- Rewards strip -->
+      <div class="rewards-strip">
+        <div class="reward-chip">
+          <span class="reward-chip-icon">💚</span>
+          <span class="reward-chip-pts" id="r-saude">0</span>
+          <span class="reward-chip-lbl">Saúde</span>
+        </div>
+        <div class="reward-chip">
+          <span class="reward-chip-icon">🧠</span>
+          <span class="reward-chip-pts" id="r-prod">0</span>
+          <span class="reward-chip-lbl">Produtiv.</span>
+        </div>
+        <div class="reward-chip">
+          <span class="reward-chip-icon">❤️</span>
+          <span class="reward-chip-pts" id="r-familia">0</span>
+          <span class="reward-chip-lbl">Família</span>
+        </div>
+        <div class="reward-chip">
+          <span class="reward-chip-icon">🌱</span>
+          <span class="reward-chip-pts" id="r-bem">0</span>
+          <span class="reward-chip-lbl">Bem-estar</span>
+        </div>
+      </div>
+
+      <!-- Event scroll area -->
+      <div class="event-scroll" id="event-area"></div>
+    </div>
+
+    <!-- TELA FINAL -->
+    <div id="screen-end">
+      <div class="end-badge"><span class="badge-sector">Treinamento & Desenvolvimento</span></div>
+      <div class="end-title-m">Dia concluído! 🎉</div>
+      <div class="end-sub-m">Veja como você gerenciou sua vida hoje</div>
+
+      <div class="score-display">
+        <span class="score-num" id="final-score">0</span>
+        <span class="score-lbl">pontos totais</span>
+      </div>
+
+      <div class="results-grid-m" id="results-grid"></div>
+
+      <div class="insight-card-m">
+        <div class="insight-lbl">💡 Reflexão do dia</div>
+        <div class="insight-txt-m" id="insight-text"></div>
+      </div>
+
+      <button class="btn-restart-m" onclick="restartGame()">🔄 Jogar novamente</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const EVENTS = [
+  {
+    id: 'acordar', phase: 'Manhã', phaseIcon: '🌅', icon: '⏰',
+    title: 'O alarme tocou!',
+    desc: 'São 6h da manhã. Você acabou de acordar. O dia está começando — como você vai usar esse primeiro momento?',
+    choices: [
+      { icon: '🧘', name: 'Meditação de 15 minutos', detail: 'Respira fundo, clareia a mente antes do caos do dia.', time: 0.25, energy: -5, humor: 10, rewards: { saude: 5, prod: 10, familia: 0, bem: 15 }, feedback: { emoji: '✨', title: 'Mente serena!', msg: 'Ótima escolha! Começar o dia com presença reduz o estresse e aumenta o foco. Pequenos rituais matinais têm grande impacto na produtividade.' } },
+      { icon: '📱', name: 'Celular por 30 minutos', detail: 'Redes sociais, notícias, mensagens... aquela checagem geral.', time: 0.5, energy: -10, humor: -5, rewards: { saude: 0, prod: -5, familia: 0, bem: -5 }, feedback: { emoji: '😵', title: 'Cérebro sobrecarregado!', msg: 'O scroll matinal consome energia mental antes mesmo de você começar o dia. Informação em excesso logo cedo aumenta a ansiedade.' } },
+      { icon: '🏃', name: 'Correr por 40 minutos', detail: 'Tênis calçado, fone no ouvido e bora para a rua!', time: 0.75, energy: 15, humor: 20, rewards: { saude: 25, prod: 5, familia: 0, bem: 15 }, feedback: { emoji: '🔥', title: 'Energia turbinada!', msg: 'Exercício matinal libera endorfinas e melhora o humor por horas. Você investiu tempo, mas ganhou em energia e clareza mental!' } }
+    ]
+  },
+  {
+    id: 'cafe', phase: 'Manhã', phaseIcon: '🌅', icon: '☕',
+    title: 'Hora do café da manhã',
+    desc: 'A família acordou. Há tempo antes de sair para o trabalho. Como vai ser a manhã em casa?',
+    choices: [
+      { icon: '👨‍👩‍👧', name: 'Café em família', detail: 'Sentar à mesa com todos, sem celular, conversar.', time: 0.5, energy: 5, humor: 15, rewards: { saude: 5, prod: 0, familia: 20, bem: 10 }, feedback: { emoji: '❤️', title: 'Conexão real!', msg: 'Momentos simples em família têm grande impacto emocional. Conexão genuína no início do dia fortalece vínculos e eleva o bem-estar.' } },
+      { icon: '🍌', name: 'Café rápido sozinho', detail: 'Uma banana, um café e já vai para o trabalho.', time: 0.15, energy: 5, humor: 0, rewards: { saude: 5, prod: 10, familia: 0, bem: 0 }, feedback: { emoji: '⚡', title: 'Eficiente, mas...', msg: 'Você ganhou tempo, mas perdeu uma oportunidade de conexão. Eficiência é importante, mas às vezes o "tempo perdido" é o mais valioso.' } },
+      { icon: '🥗', name: 'Preparar café nutritivo', detail: 'Frutas, ovos, aveia — uma refeição de verdade.', time: 0.5, energy: 15, humor: 5, rewards: { saude: 20, prod: 5, familia: 5, bem: 10 }, feedback: { emoji: '💪', title: 'Combustível premium!', msg: 'Uma alimentação de qualidade de manhã faz diferença no seu desempenho até à tarde. Seu corpo agradece!' } }
+    ]
+  },
+  {
+    id: 'trabalho1', phase: 'Trabalho', phaseIcon: '💼', icon: '📋',
+    title: 'Chegou no trabalho',
+    desc: 'São 8h. Você abre o computador e tem: 20 e-mails não lidos, uma reunião não planejada e uma tarefa urgente. Por onde começa?',
+    choices: [
+      { icon: '📌', name: 'Planejar o dia primeiro', detail: 'Listas de prioridades, organizar o que é urgente x importante.', time: 0.5, energy: -10, humor: 5, rewards: { saude: 0, prod: 25, familia: 0, bem: 10 }, feedback: { emoji: '🗺️', title: 'Mapa do dia!', msg: 'Quem planeja antes de agir perde 30 minutos, mas ganha 2 horas. Clareza sobre prioridades evita o caos das urgências.' } },
+      { icon: '📧', name: 'Zerar os e-mails', detail: 'Responder tudo logo cedo para não acumular.', time: 1.5, energy: -25, humor: -10, rewards: { saude: 0, prod: 10, familia: 0, bem: -5 }, feedback: { emoji: '😤', title: 'Organização com custo!', msg: 'Colocar a caixa de entrada em dia traz sensação de controle, mas consome muita energia e pode atrasar o avanço nas tarefas estratégicas.' } },
+      { icon: '🎯', name: 'Fazer a tarefa mais importante', detail: 'Ignorar o resto por enquanto e focar no que mais importa.', time: 2, energy: -30, humor: 10, rewards: { saude: 0, prod: 30, familia: 0, bem: 5 }, feedback: { emoji: '🏆', title: 'Deep work!', msg: 'Excelente! Trabalho profundo nas tarefas mais importantes pela manhã (quando a energia está alta) é uma das estratégias mais eficazes de produtividade.' } }
+    ]
+  },
+  {
+    id: 'reuniao', phase: 'Trabalho', phaseIcon: '💼', icon: '😱',
+    title: 'Reunião surpresa!',
+    desc: 'O chefe convocou uma reunião de última hora. São 11h. Você estava no meio de uma tarefa importante. O que você faz?',
+    choices: [
+      { icon: '✅', name: 'Ir e participar ativamente', detail: 'Presença total, contribuir com ideias e soluções.', time: 1, energy: -20, humor: 5, rewards: { saude: 0, prod: 15, familia: 0, bem: 5 }, feedback: { emoji: '🙋', title: 'Presença marcada!', msg: 'Participação ativa em reuniões aumenta sua visibilidade e influência. Sua contribuição provavelmente fez diferença.' } },
+      { icon: '🤐', name: 'Ir mas ficar no celular', detail: 'Corpo presente, mente ausente. Checando e-mails enquanto isso.', time: 1, energy: -10, humor: -10, rewards: { saude: 0, prod: -10, familia: 0, bem: -10 }, feedback: { emoji: '😬', title: 'Presença fantasma!', msg: 'Multitasking em reuniões não funciona. Você não aproveitou a reunião E não avançou nas suas tarefas. O pior dos mundos!' } },
+      { icon: '⏰', name: 'Participar e ajustar prioridades depois', detail: 'Contribuir na reunião e reorganizar o trabalho após.', time: 0.5, energy: -5, humor: 10, rewards: { saude: 0, prod: 20, familia: 0, bem: 15 }, feedback: { emoji: '💡', title: 'Flexibilidade profissional!', msg: 'Nem sempre controlamos a agenda. Saber adaptar prioridades mantendo entrega é uma competência-chave no ambiente corporativo.' } }
+    ]
+  },
+  {
+    id: 'almoco', phase: 'Trabalho', phaseIcon: '💼', icon: '🍽️',
+    title: 'Hora do almoço',
+    desc: 'São 12h30. Você tem 1 hora de almoço. O dia foi intenso até agora — como vai usar esse tempo?',
+    choices: [
+      { icon: '🥘', name: 'Almoçar e descansar', detail: 'Refeição tranquila, longe da tela, uma caminhada curta.', time: 1, energy: 25, humor: 20, rewards: { saude: 15, prod: 0, familia: 0, bem: 20 }, feedback: { emoji: '🔋', title: 'Recarga completa!', msg: 'A pausa do almoço não é perda de tempo — é investimento. Descansar o cérebro melhora a qualidade do trabalho da tarde.' } },
+      { icon: '💻', name: 'Almoçar na frente do computador', detail: 'Aproveitar para adiantar trabalho enquanto come.', time: 0.5, energy: -5, humor: -15, rewards: { saude: -10, prod: 10, familia: 0, bem: -10 }, feedback: { emoji: '😔', title: 'Sem pausa real!', msg: 'Trabalhar durante o almoço parece produtivo, mas o cérebro sem descanso começa a perder qualidade nas decisões.' } },
+      { icon: '👥', name: 'Almoçar com colegas', detail: 'Uma pausa social com conversas fora do trabalho.', time: 1, energy: 15, humor: 25, rewards: { saude: 5, prod: 5, familia: 0, bem: 20 }, feedback: { emoji: '😄', title: 'Conexão e recarga!', msg: 'Relacionamentos no trabalho contribuem para a satisfação profissional. Conversas informais também alimentam criatividade e senso de pertencimento.' } }
+    ]
+  },
+  {
+    id: 'tarde', phase: 'Trabalho', phaseIcon: '💼', icon: '📉',
+    title: 'A queda da tarde',
+    desc: 'São 15h. Aquela sonolência clássica bateu. Você tem 2 horas de trabalho pela frente e a energia está baixa. O que faz?',
+    choices: [
+      { icon: '☕', name: 'Mais um café e continua', detail: 'Dopagem legal, mas vai afetar o sono mais tarde.', time: 0, energy: 10, humor: 5, rewards: { saude: -5, prod: 10, familia: 0, bem: 0 }, feedback: { emoji: '☕', title: 'Empurrão artificial!', msg: 'Funciona no curto prazo, mas cafeína após as 15h pode prejudicar a qualidade do sono. Sono ruim = menos energia amanhã.' } },
+      { icon: '🚶', name: 'Pausa ativa de 10 min', detail: 'Levantar, caminhar, se mover. Sem tela por 10 minutos.', time: 0.17, energy: 20, humor: 15, rewards: { saude: 10, prod: 15, familia: 0, bem: 15 }, feedback: { emoji: '⚡', title: 'Recarga natural!', msg: 'Movimento físico aumenta o fluxo de sangue para o cérebro. 10 minutos de pausa ativa podem te dar 1 hora de foco extra.' } },
+      { icon: '🧠', name: 'Pausa de foco guiada (10 min)', detail: 'Respiração, relaxamento e reset mental longe da tela.', time: 0.33, energy: 30, humor: 20, rewards: { saude: 15, prod: 20, familia: 0, bem: 20 }, feedback: { emoji: '😌', title: 'Clareza Mental!', msg: 'Pequenas pausas conscientes reduzem estresse e melhoram o desempenho. Você voltou mais focado e produtivo para o restante da tarde.' } }
+    ]
+  },
+  {
+    id: 'buscar_filho', phase: 'Pós-trabalho', phaseIcon: '🌆', icon: '🚗',
+    title: 'Hora de ir para casa',
+    desc: 'São 18h. Você vai embora para casa. O trânsito está pesado. Como você vai lidar com esse momento?',
+    choices: [
+      { icon: '🎵', name: 'Música e paciência no trânsito', detail: 'Aceitar o que não pode controlar e usar o tempo para relaxar.', time: 1, energy: -10, humor: 10, rewards: { saude: 0, prod: 0, familia: 10, bem: 15 }, feedback: { emoji: '🎶', title: 'Fluxo e presença!', msg: 'Não podemos controlar o trânsito, mas controlamos como reagimos. Música, podcast ou silêncio podem transformar o tempo de deslocamento.' } },
+      { icon: '😠', name: 'Ficar irritado com o trânsito', detail: 'Buzina, reclama de tudo e revê mentalmente os problemas do dia.', time: 1, energy: -20, humor: -15, rewards: { saude: -5, prod: 5, familia: -5, bem: -10 }, feedback: { emoji: '😤', title: 'Estresse acumulado!', msg: 'A irritação constante drena energia mental e prolonga o estresse do dia. Você chega em casa mais cansado do que precisava.' } },
+      { icon: '🎧', name: 'Podcast interessante', detail: 'Aprender algo novo ou se divertir durante o trajeto.', time: 1, energy: -5, humor: 15, rewards: { saude: 0, prod: 10, familia: 0, bem: 15 }, feedback: { emoji: '📚', title: 'Tempo inteligente!', msg: 'Transformar o deslocamento em aprendizado é uma excelente estratégia. Você chega mais estimulado e aproveita um tempo que seria "perdido".' } }
+    ]
+  },
+  {
+    id: 'jantar', phase: 'Pós-trabalho', phaseIcon: '🌆', icon: '🍳',
+    title: 'O jantar em casa',
+    desc: 'São 19h30. A fome está batendo na porta. Você está cansado. Como vai ser o jantar?',
+    choices: [
+      { icon: '👨‍🍳', name: 'Cozinhar aquela receita nova', detail: 'Demorado, mas divertido. Tentar algo novo exige atenção e criatividade.', time: 1, energy: -15, humor: 20, rewards: { saude: 10, prod: 20, familia: 20, bem: 20 }, feedback: { emoji: '🧠', title: 'Aprendizado em ação!', msg: 'Aprender algo novo ativa o cérebro, estimula a criatividade e gera sensação de progresso. Mesmo cansado, você terminou o dia com energia mental positiva.' } },
+      { icon: '📦', name: 'Pedir delivery', detail: 'Rápido, sem esforço. Todo mundo come logo.', time: 0.25, energy: -5, humor: 5, rewards: { saude: -5, prod: 0, familia: 5, bem: 0 }, feedback: { emoji: '📦', title: 'Praticidade!', msg: 'Às vezes a escolha mais sensata é simplificar. O delivery não é o fim do mundo — o importante é a qualidade da presença à mesa.' } },
+      { icon: '🥗', name: 'Refeição simples e nutritiva', detail: 'Ovo, arroz, legumes. Rápido, saudável, econômico.', time: 0.5, energy: -5, humor: 10, rewards: { saude: 20, prod: 0, familia: 10, bem: 10 }, feedback: { emoji: '🥗', title: 'Equilíbrio inteligente!', msg: 'Comer bem não precisa ser complicado. Refeições simples e nutritivas são uma das decisões mais sustentáveis para o dia a dia corrido.' } }
+    ]
+  },
+  {
+    id: 'atividade', phase: 'Pós-trabalho', phaseIcon: '🌆', icon: '🏋️',
+    title: 'E a atividade física?',
+    desc: 'São 20h30. Você havia planejado fazer exercício hoje. Mas o cansaço bate. E agora?',
+    choices: [
+      { icon: '💪', name: 'Academia ou corrida — vai!', detail: 'Cansado sim, mas compromisso é compromisso.', time: 1, energy: -20, humor: 25, rewards: { saude: 30, prod: 0, familia: 0, bem: 20 }, feedback: { emoji: '🏆', title: 'Resiliência!', msg: 'A maioria das pessoas não se arrepende de ter ido malhar — o arrependimento é de não ter ido. Você honrou seu compromisso consigo mesmo!' } },
+      { icon: '🌙', name: 'Recuperar e priorizar o descanso', detail: 'Você já cuidou do corpo pela manhã. Agora, o foco é repousar.', time: 0.33, energy: 15, humor: 10, rewards: { saude: 15, prod: 0, familia: 5, bem: 15 }, feedback: { emoji: '🌟', title: 'Ciclo completo!', msg: 'Intercalar esforço e recuperação é essencial para evolução física e mental. Treinar de manhã e descansar à noite mostra equilíbrio e autoconhecimento.' } },
+      { icon: '🛋️', name: 'Descanso total hoje', detail: 'O corpo está pedindo pausa. Escutar é também inteligente.', time: 0, energy: 20, humor: 10, rewards: { saude: 5, prod: 0, familia: 10, bem: 10 }, feedback: { emoji: '🔋', title: 'Escuta corporal!', msg: 'Saber quando descansar faz parte da autogestão. Forçar o corpo sempre pode levar ao esgotamento. O equilíbrio inclui a pausa.' } }
+    ]
+  },
+  {
+    id: 'noite', phase: 'Noite', phaseIcon: '🌙', icon: '🌙',
+    title: 'A noite chegou',
+    desc: 'São 21h30. Você tem um tempo só seu antes de dormir. Como vai terminar o dia?',
+    choices: [
+      { icon: '📚', name: 'Ler um livro por 30 min', detail: 'Desligar as telas e mergulhar em algo que você gosta.', time: 0.5, energy: 5, humor: 20, rewards: { saude: 5, prod: 10, familia: 0, bem: 25 }, feedback: { emoji: '📖', title: 'Ritual noturno perfeito!', msg: 'Leitura antes de dormir reduz o estresse e melhora a qualidade do sono. E você ainda aprende ou se diverte. Win-win!' } },
+      { icon: '📱', name: 'Redes sociais até dormir', detail: 'Merecia né? Um tempinho de besteira.', time: 1.5, energy: -15, humor: 0, rewards: { saude: -10, prod: -5, familia: 0, bem: -5 }, feedback: { emoji: '😵', title: 'Armadilha digital!', msg: 'A luz azul das telas inibe a melatonina e atrasa o sono. O que parece descanso na verdade superestimula o cérebro. O sono vai ser mais leve.' } },
+      { icon: '✍️', name: 'Refletir e planejar amanhã', detail: 'Escrever 3 gratidões e as prioridades do dia seguinte.', time: 0.25, energy: 0, humor: 15, rewards: { saude: 0, prod: 20, familia: 0, bem: 20 }, feedback: { emoji: '🌟', title: 'Fechamento poderoso!', msg: 'Terminar o dia com gratidão e planejamento muda a qualidade do sono e do dia seguinte. Pequeno hábito, grande impacto.' } }
+    ]
+  }
+];
+
+let state = {
+  energy: 100, humor: 100, time: 6, eventIndex: 0,
+  rewards: { saude: 0, prod: 0, familia: 0, bem: 0 }
+};
+
+function startGame() {
+  document.getElementById('screen-intro').style.display = 'none';
+  const sg = document.getElementById('screen-game');
+  sg.style.display = 'flex';
+  buildPhaseDots();
+  renderEvent();
+}
+
+function buildPhaseDots() {
+  const container = document.getElementById('phase-dots');
+  container.innerHTML = '';
+  EVENTS.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'phase-dot';
+    dot.id = 'dot-' + i;
+    container.appendChild(dot);
+  });
+}
+
+function updateDots() {
+  EVENTS.forEach((_, i) => {
+    const dot = document.getElementById('dot-' + i);
+    if (!dot) return;
+    if (i < state.eventIndex) dot.className = 'phase-dot done';
+    else if (i === state.eventIndex) dot.className = 'phase-dot active';
+    else dot.className = 'phase-dot';
+  });
+}
+
+function updateHUD() {
+  const energy = Math.max(0, Math.min(100, state.energy));
+  const humor = Math.max(0, Math.min(100, state.humor));
+  const hours = Math.floor(state.time);
+  const mins = Math.round((state.time - hours) * 60);
+  document.getElementById('hud-time').textContent = `${hours}:${mins.toString().padStart(2,'0')}`;
+  document.getElementById('hud-energy').textContent = Math.round(energy) + '%';
+  document.getElementById('hud-humor').textContent = Math.round(humor) + '%';
+  document.getElementById('bar-energy').style.width = energy + '%';
+  document.getElementById('bar-humor').style.width = humor + '%';
+  document.getElementById('r-saude').textContent = state.rewards.saude;
+  document.getElementById('r-prod').textContent = state.rewards.prod;
+  document.getElementById('r-familia').textContent = state.rewards.familia;
+  document.getElementById('r-bem').textContent = state.rewards.bem;
+}
+
+function renderEvent() {
+  updateDots();
+  updateHUD();
+  const event = EVENTS[state.eventIndex];
+  const area = document.getElementById('event-area');
+
+  const choicesHTML = event.choices.map((c, i) => {
+    const eSign = c.energy >= 0 ? '+' : '';
+    const hSign = c.humor > 0 ? '+' : '';
+    const humPill = c.humor !== 0 ? `<span class="cpill cpill-h">${hSign}${c.humor}% humor</span>` : '';
+    const timeTxt = c.time > 0 ? (c.time < 1 ? Math.round(c.time*60)+'min' : c.time+'h') : '—';
+    return `
+      <button class="choice-btn-m" onclick="choose(${i})">
+        <div class="choice-icon-m">${c.icon}</div>
+        <div class="choice-body">
+          <div class="choice-name-m">${c.name}</div>
+          <div class="choice-detail-m">${c.detail}</div>
+          <div class="choice-pills">
+            <span class="cpill cpill-e">${eSign}${c.energy}% energia</span>
+            ${humPill}
+            <span class="cpill cpill-t">~${timeTxt}</span>
+          </div>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="phase-badge-mobile">${event.phaseIcon} ${event.phase}</div>
+    <div class="event-card-m">
+      <span class="event-icon-big">${event.icon}</span>
+      <div class="event-title-m">${event.title}</div>
+      <div class="event-desc-m">${event.desc}</div>
+    </div>
+    <div class="choices-label">Escolha sua ação</div>
+    <div class="choices-list">${choicesHTML}</div>
+  `;
+
+  // Scroll to top of event area
+  area.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
+
+function choose(choiceIndex) {
+  const event = EVENTS[state.eventIndex];
+  const choice = event.choices[choiceIndex];
+
+  state.energy = Math.max(0, Math.min(100, state.energy + choice.energy));
+  state.humor = Math.max(0, Math.min(100, state.humor + choice.humor));
+  state.time += choice.time;
+  state.rewards.saude = Math.max(0, state.rewards.saude + (choice.rewards.saude || 0));
+  state.rewards.prod = Math.max(0, state.rewards.prod + (choice.rewards.prod || 0));
+  state.rewards.familia = Math.max(0, state.rewards.familia + (choice.rewards.familia || 0));
+  state.rewards.bem = Math.max(0, state.rewards.bem + (choice.rewards.bem || 0));
+
+  showFeedback(choice);
+}
+
+function showFeedback(choice) {
+  const fb = choice.feedback;
+  const eChange = choice.energy;
+  const hChange = choice.humor;
+  const isLast = state.eventIndex >= EVENTS.length - 1;
+
+  const timeTxt = choice.time > 0 ? (choice.time < 1 ? Math.round(choice.time*60)+'min' : choice.time+'h') : '—';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'feedback-overlay';
+  overlay.innerHTML = `
+    <div class="feedback-sheet">
+      <div class="sheet-handle"></div>
+      <span class="feedback-emoji-m">${fb.emoji}</span>
+      <div class="feedback-title-m">${fb.title}</div>
+      <div class="feedback-msg-m">${fb.msg}</div>
+      <div class="feedback-changes-m">
+        <div class="change-chip">
+          <div class="change-chip-label">⚡ Energia</div>
+          <div class="change-chip-val ${eChange >= 0 ? 'pos' : 'neg'}">${eChange > 0 ? '+' : ''}${eChange}%</div>
+        </div>
+        <div class="change-chip">
+          <div class="change-chip-label">😊 Humor</div>
+          <div class="change-chip-val ${hChange >= 0 ? 'pos' : 'neg'}">${hChange > 0 ? '+' : ''}${hChange}%</div>
+        </div>
+        <div class="change-chip">
+          <div class="change-chip-label">🕐 Tempo</div>
+          <div class="change-chip-val pos">${timeTxt}</div>
+        </div>
+      </div>
+      <button class="btn-next-m" onclick="nextEvent(this)">
+        ${isLast ? 'Ver resultado do dia →' : 'Próxima →'}
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+}
+
+function nextEvent(btn) {
+  const overlay = btn.closest('.feedback-overlay');
+  overlay.remove();
+  state.eventIndex++;
+  updateHUD();
+
+  if (state.eventIndex >= EVENTS.length) {
+    showEnd();
+  } else {
+    renderEvent();
+  }
+}
+
+function showEnd() {
+  document.getElementById('screen-game').style.display = 'none';
+  const se = document.getElementById('screen-end');
+  se.style.display = 'block';
+
+  const total = state.rewards.saude + state.rewards.prod + state.rewards.familia + state.rewards.bem;
+  document.getElementById('final-score').textContent = total;
+
+  const results = [
+    { icon: '💚', name: 'Saúde', score: state.rewards.saude, max: 125 },
+    { icon: '🧠', name: 'Produtividade', score: state.rewards.prod, max: 125 },
+    { icon: '❤️', name: 'Família', score: state.rewards.familia, max: 80 },
+    { icon: '🌱', name: 'Bem-estar', score: state.rewards.bem, max: 125 }
+  ];
+
+  const grid = document.getElementById('results-grid');
+  grid.innerHTML = results.map(r => {
+    const pct = Math.min(100, Math.round((r.score / r.max) * 100));
+    return `
+      <div class="result-card-m">
+        <span class="rc-icon">${r.icon}</span>
+        <div class="rc-name">${r.name}</div>
+        <div class="rc-score">${r.score} pts</div>
+        <div class="rc-bar"><div class="rc-bar-fill" style="width:0%"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  setTimeout(() => {
+    results.forEach((r, i) => {
+      const pct = Math.min(100, Math.round((r.score / r.max) * 100));
+      document.querySelectorAll('.rc-bar-fill')[i].style.width = pct + '%';
+    });
+  }, 100);
+
+  const best = results.reduce((a, b) => a.score > b.score ? a : b);
+  const worst = results.reduce((a, b) => a.score < b.score ? a : b);
+
+  const insights = [
+    `Você investiu mais em <strong>${best.name}</strong> ${best.icon} — isso diz muito sobre seus valores e prioridades no momento.`,
+    worst.score < 20
+      ? `A área de <strong>${worst.name}</strong> ${worst.icon} ficou em segundo plano hoje. Vale refletir: o que você pode ajustar amanhã?`
+      : `Você conseguiu manter um certo equilíbrio entre todas as áreas — isso é resultado de escolhas conscientes ao longo do dia.`,
+    state.energy < 40
+      ? ` Sua energia acabou bem baixa — sinal de que o dia foi pesado. Quais escolhas drenariam menos na próxima vez?`
+      : ` Você terminou o dia com energia razoável. Quais hábitos ajudaram a preservá-la?`
+  ];
+
+  document.getElementById('insight-text').innerHTML = insights.join(' ');
+  window.scrollTo(0, 0);
+}
+
+function restartGame() {
+  state = { energy: 100, humor: 100, time: 6, eventIndex: 0, rewards: { saude: 0, prod: 0, familia: 0, bem: 0 } };
+  document.getElementById('screen-end').style.display = 'none';
+  document.getElementById('screen-intro').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
